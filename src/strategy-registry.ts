@@ -1,6 +1,6 @@
 import { Inject, Injectable, Scope } from '@nestjs/common';
 import { IStrategy, STRATEGY_TOKEN } from './strategies/strategy.interface';
-import { ModuleRef, REQUEST } from '@nestjs/core';
+import { ContextIdFactory, ModuleRef, REQUEST } from '@nestjs/core';
 
 @Injectable({ scope: Scope.REQUEST, durable: true })
 export class StrategyRegistry {
@@ -9,8 +9,14 @@ export class StrategyRegistry {
     private readonly moduleRef: ModuleRef,
     @Inject(REQUEST) private readonly request: Request,
   ) {
+    // Option 1: Using undefined contextId
+    // const contextId = undefined
+
+    // Option 2: Using ContextIdFactory
+    const contextId = ContextIdFactory.getByRequest(this.request);
+    console.log({ contextId });
     this.moduleRef
-      .resolve<IStrategy>(STRATEGY_TOKEN, undefined, {
+      .resolve<IStrategy>(STRATEGY_TOKEN, contextId, {
         strict: false,
         each: true,
       })

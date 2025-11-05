@@ -1,98 +1,57 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Option 1: no ContextId (`undefined`)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+As it stands, if you run the application and make a request, you will have the following in the logs:
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
-
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ npm install
+```txt
+[Nest] 75095  - 11/05/2025, 7:52:09 PM     LOG [NestFactory] Starting Nest application...
+[Nest] 75095  - 11/05/2025, 7:52:09 PM     LOG [InstanceLoader] StrategyBModule dependencies initialized +12ms
+[Nest] 75095  - 11/05/2025, 7:52:09 PM     LOG [InstanceLoader] SharedModule dependencies initialized +0ms
+[Nest] 75095  - 11/05/2025, 7:52:09 PM     LOG [InstanceLoader] StrategyAModule dependencies initialized +0ms
+[Nest] 75095  - 11/05/2025, 7:52:09 PM     LOG [InstanceLoader] AppModule dependencies initialized +0ms
+[Nest] 75095  - 11/05/2025, 7:52:09 PM     LOG [RoutesResolver] AppController {/}: +3ms
+[Nest] 75095  - 11/05/2025, 7:52:09 PM     LOG [RouterExplorer] Mapped {/, GET} route +1ms
+[Nest] 75095  - 11/05/2025, 7:52:09 PM     LOG [NestApplication] Nest application successfully started +2ms
+SharedService instantiated
+SharedService instantiated
+SharedService says: Hello from SharedService!
+Registered strategies: [ 'Strategy A', 'Strategy B' ]
 ```
 
-## Compile and run the project
+As you can see, the `SharedService` is instantiated twice (as expected), once strategy module, once for AppService.
 
-```bash
-# development
-$ npm run start
+# Option 2: using `ContextIdFactory.getByRequest(this.request)`
 
-# watch mode
-$ npm run start:dev
+In this case, the `ContextIdFactory.getByRequest` will fail to resolve the context as it will try to
+invoke `AggregateByTenantContextIdStrategy.attach` with the provided `this.request`. But `this.request`
+is not a real request, it's the object `{ tenantGuid: 'fake-tenant-guid' }`.
 
-# production mode
-$ npm run start:prod
+Logs:
+
+```txt
+[Nest] 75916  - 11/05/2025, 7:55:25 PM     LOG [NestFactory] Starting Nest application...
+[Nest] 75916  - 11/05/2025, 7:55:25 PM     LOG [InstanceLoader] StrategyBModule dependencies initialized +10ms
+[Nest] 75916  - 11/05/2025, 7:55:25 PM     LOG [InstanceLoader] SharedModule dependencies initialized +0ms
+[Nest] 75916  - 11/05/2025, 7:55:25 PM     LOG [InstanceLoader] StrategyAModule dependencies initialized +1ms
+[Nest] 75916  - 11/05/2025, 7:55:25 PM     LOG [InstanceLoader] AppModule dependencies initialized +0ms
+[Nest] 75916  - 11/05/2025, 7:55:25 PM     LOG [RoutesResolver] AppController {/}: +3ms
+[Nest] 75916  - 11/05/2025, 7:55:25 PM     LOG [RouterExplorer] Mapped {/, GET} route +1ms
+[Nest] 75916  - 11/05/2025, 7:55:25 PM     LOG [NestApplication] Nest application successfully started +4ms
+{
+  tenantGuid: 'fake-tenant-guid',
+  contextId: { id: 0.6969757684462223 },
+  tenantSubTreeId: { id: 0.12989602652586174 }
+}
+SharedService instantiated
+[Nest] 75916  - 11/05/2025, 7:55:26 PM   ERROR [ExceptionsHandler] TypeError: Cannot read properties of undefined (reading 'x-tenant-id')
+    at AggregateByTenantContextIdStrategy.extractTenantGuidFromHttpRequest (/home/ubuntu/workspaces/nest-aggregated-context-id/src/aggregate-strategy.ts:20:37)
+    at AggregateByTenantContextIdStrategy.attach (/home/ubuntu/workspaces/nest-aggregated-context-id/src/aggregate-strategy.ts:30:29)
+    at ContextIdFactory.getByRequest (/home/ubuntu/workspaces/nest-aggregated-context-id/node_modules/@nestjs/core/helpers/context-id-factory.js:45:56)
+    at new StrategyRegistry (/home/ubuntu/workspaces/nest-aggregated-context-id/src/strategy-registry.ts:16:40)
+    at Injector.instantiateClass (/home/ubuntu/workspaces/nest-aggregated-context-id/node_modules/@nestjs/core/injector/injector.js:418:19)
+    at callback (/home/ubuntu/workspaces/nest-aggregated-context-id/node_modules/@nestjs/core/injector/injector.js:70:45)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async Injector.loadInstance (/home/ubuntu/workspaces/nest-aggregated-context-id/node_modules/@nestjs/core/injector/injector.js:75:13)
+    at async Injector.loadProvider (/home/ubuntu/workspaces/nest-aggregated-context-id/node_modules/@nestjs/core/injector/injector.js:103:9)
+    at async Injector.resolveComponentHost (/home/ubuntu/workspaces/nest-aggregated-context-id/node_modules/@nestjs/core/injector/injector.js:247:13)
+
 ```
-
-## Run tests
-
-```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).

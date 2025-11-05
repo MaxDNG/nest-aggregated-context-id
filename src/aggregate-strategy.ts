@@ -5,6 +5,7 @@ import {
   ContextIdResolver,
   ContextIdStrategy,
   HostComponentInfo,
+  ModuleRef,
 } from '@nestjs/core';
 import { Request } from 'express';
 
@@ -14,7 +15,7 @@ export class AggregateByTenantContextIdStrategy implements ContextIdStrategy {
   public static tenants = new Map<string, ContextId>();
   private logger = new Logger(AggregateByTenantContextIdStrategy.name);
 
-  constructor() {}
+  constructor(private readonly moduleRef: ModuleRef) {}
 
   private extractTenantGuidFromHttpRequest(request: Request): string {
     const tenantId = request.headers['x-tenant-id'];
@@ -23,7 +24,7 @@ export class AggregateByTenantContextIdStrategy implements ContextIdStrategy {
       return tenantId;
     }
 
-    return '';
+    return 'fake-tenant-guid';
   }
 
   attach(contextId: ContextId, request: unknown): ContextIdResolver {
@@ -48,6 +49,8 @@ export class AggregateByTenantContextIdStrategy implements ContextIdStrategy {
 
       requestPayload = { tenantGuid };
     }
+
+    console.log({ tenantGuid, contextId, tenantSubTreeId: tenantSubTreeId! });
 
     return {
       resolve: (info: HostComponentInfo): ContextId =>

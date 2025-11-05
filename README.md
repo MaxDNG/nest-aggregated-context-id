@@ -55,3 +55,55 @@ SharedService instantiated
     at async Injector.resolveComponentHost (/home/ubuntu/workspaces/nest-aggregated-context-id/node_modules/@nestjs/core/injector/injector.js:247:13)
 
 ```
+
+# Option 3: using `ModuleRef.registerRequestByContextId`
+
+In this case, the `AggregateByTenantContextIdStrategy.attach` method uses `ModuleRef.registerRequestByContextId` to register the request object for the tenant-specific context ID.
+Then when trying to `attach` like in option 2, we check the typeof request and if it's an instance of `AggregatedRequestPayload`, we extract the tenant GUID directly from it.
+
+This seems to work since the logs show only one instantiation of `SharedService`:
+
+```txt
+[Nest] 77235  - 11/05/2025, 8:07:49 PM     LOG [NestFactory] Starting Nest application...
+[Nest] 77235  - 11/05/2025, 8:07:49 PM     LOG [InstanceLoader] StrategyBModule dependencies initialized +14ms
+[Nest] 77235  - 11/05/2025, 8:07:49 PM     LOG [InstanceLoader] SharedModule dependencies initialized +0ms
+[Nest] 77235  - 11/05/2025, 8:07:49 PM     LOG [InstanceLoader] StrategyAModule dependencies initialized +0ms
+[Nest] 77235  - 11/05/2025, 8:07:49 PM     LOG [InstanceLoader] AppModule dependencies initialized +0ms
+[Nest] 77235  - 11/05/2025, 8:07:49 PM     LOG [RoutesResolver] AppController {/}: +3ms
+[Nest] 77235  - 11/05/2025, 8:07:49 PM     LOG [RouterExplorer] Mapped {/, GET} route +2ms
+[Nest] 77235  - 11/05/2025, 8:07:49 PM     LOG [NestApplication] Nest application successfully started +2ms
+AggregateByTenantContextIdStrategy.attach {
+  tenantGuid: 'fake-tenant-guid',
+  contextId: { id: 0.34418052930662 },
+  tenantSubTreeId: { id: 0.6179739908687196 }
+}
+SharedService instantiated {
+  request: AggregatedRequestPayload {
+    tenantGuid: 'fake-tenant-guid',
+    contextId: { id: 0.6179739908687196 }
+  }
+}
+AggregateByTenantContextIdStrategy.attach {
+  tenantGuid: 'fake-tenant-guid',
+  contextId: { id: 0.7876865936160236 },
+  tenantSubTreeId: { id: 0.6179739908687196 }
+}
+Strategy Registry ContextId: {
+  id: 0.7876865936160236,
+  getParent: [Function: resolve],
+  payload: AggregatedRequestPayload {
+    tenantGuid: 'fake-tenant-guid',
+    contextId: { id: 0.6179739908687196 }
+  }
+}
+SharedService says: Hello from SharedService!
+Registered strategies: [ 'Strategy A', 'Strategy B' ]
+```
+
+One thing I don't understand is that when resolving the `contextId` in the Strategy Registry,
+the `contextId` has an id `0.7876865936160236` which is the request context Id, not
+the tenantSubtreeId `0.6179739908687196`.
+
+However, it seems Nest is indeed able to resolve the `SharedService` using the tenantSubtreeId since we don't see another instantiation of it!
+
+Bottom line is: what's the best approach? Should I manually register the request with `ModuleRef.registerRequestByContextId` or add the `tenantSubtreeId` to the request payload?

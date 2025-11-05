@@ -9,7 +9,12 @@ import {
 } from '@nestjs/core';
 import { Request } from 'express';
 
-export type AggregatedRequestPayload = { tenantGuid: string };
+export class AggregatedRequestPayload {
+  constructor(
+    public readonly tenantGuid: string,
+    public readonly contextId: ContextId,
+  ) {}
+}
 
 export class AggregateByTenantContextIdStrategy implements ContextIdStrategy {
   public static tenants = new Map<string, ContextId>();
@@ -28,12 +33,15 @@ export class AggregateByTenantContextIdStrategy implements ContextIdStrategy {
   }
 
   attach(contextId: ContextId, request: unknown): ContextIdResolver {
-    const tenantGuid = this.extractTenantGuidFromHttpRequest(
-      request as Request,
-    );
+    let tenantGuid: string | undefined;
+    if (request instanceof AggregatedRequestPayload) {
+      tenantGuid = request.tenantGuid;
+    } else {
+      tenantGuid = this.extractTenantGuidFromHttpRequest(request as Request);
+    }
 
     let tenantSubTreeId: ContextId;
-    let requestPayload: { tenantGuid: string } | undefined;
+    let requestPayload: AggregatedRequestPayload | undefined;
 
     if (tenantGuid) {
       if (AggregateByTenantContextIdStrategy.tenants.has(tenantGuid)) {
@@ -47,10 +55,17 @@ export class AggregateByTenantContextIdStrategy implements ContextIdStrategy {
         );
       }
 
-      requestPayload = { tenantGuid };
+      requestPayload = new AggregatedRequestPayload(
+        tenantGuid,
+        tenantSubTreeId,
+      );
     }
 
-    console.log({ tenantGuid, contextId, tenantSubTreeId: tenantSubTreeId! });
+    console.log('AggregateByTenantContextIdStrategy.attach', {
+      tenantGuid,
+      contextId,
+      tenantSubTreeId: tenantSubTreeId!,
+    });
 
     return {
       resolve: (info: HostComponentInfo): ContextId =>

@@ -14,7 +14,7 @@ export class StrategyRegistry {
 
     // Option 2: Using ContextIdFactory
     const contextId = ContextIdFactory.getByRequest(this.request);
-    console.log({ contextId });
+    console.log('Strategy Registry ContextId:', contextId);
     this.moduleRef
       .resolve<IStrategy>(STRATEGY_TOKEN, contextId, {
         strict: false,

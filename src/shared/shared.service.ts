@@ -10,7 +10,8 @@ export class SharedService {
     console.log('SharedService instantiated', { request: this.request });
   }
 
-  getHello(): string {
-    return 'Hello from SharedService!';
+  getItem(): string {
+    console.log('==== calling SharedService.getItem');
+    return 'Item from SharedService!';
   }
 }

@@ -6,7 +6,7 @@ import { SharedService } from 'src/shared/shared.service';
 export class StrategyA implements IStrategy {
   constructor(private readonly sharedService: SharedService) {}
   getName(): string {
-    this.sharedService.getHello();
+    this.sharedService.getItem();
     return 'Strategy A';
   }
 }

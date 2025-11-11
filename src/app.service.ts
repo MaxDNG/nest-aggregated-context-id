@@ -10,11 +10,9 @@ export class AppService {
   ) {}
   getHello(): string {
     const strategies = this.strategyRegistry.getStrategies();
-    console.log('SharedService says:', this.sharedService.getHello());
-    console.log(
-      'Registered strategies:',
-      strategies.map((s) => s.getName()),
-    );
-    return 'Hello World!\n' + strategies.map((s) => s.getName()).join(', ');
+    console.log('SharedService item:', this.sharedService.getItem());
+    const availableStrategies = strategies.map((s) => s.getName());
+    console.log('Registered strategies:', availableStrategies.join(', '));
+    return 'Hello World!\n' + availableStrategies.join(', ');
   }
 }

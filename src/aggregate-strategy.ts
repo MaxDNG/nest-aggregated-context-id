@@ -10,10 +10,7 @@ import {
 import { Request } from 'express';
 
 export class AggregatedRequestPayload {
-  constructor(
-    public readonly tenantGuid: string,
-    public readonly contextId: ContextId,
-  ) {}
+  constructor(public readonly tenantGuid: string) {}
 }
 
 export class AggregateByTenantContextIdStrategy implements ContextIdStrategy {
@@ -34,14 +31,17 @@ export class AggregateByTenantContextIdStrategy implements ContextIdStrategy {
 
   attach(contextId: ContextId, request: unknown): ContextIdResolver {
     let tenantGuid: string | undefined;
+    let tenantSubTreeId: ContextId;
+    let requestPayload: AggregatedRequestPayload | undefined;
+
     if (request instanceof AggregatedRequestPayload) {
       tenantGuid = request.tenantGuid;
+      tenantSubTreeId =
+        AggregateByTenantContextIdStrategy.tenants.get(tenantGuid)!;
+      requestPayload = request;
     } else {
       tenantGuid = this.extractTenantGuidFromHttpRequest(request as Request);
     }
-
-    let tenantSubTreeId: ContextId;
-    let requestPayload: AggregatedRequestPayload | undefined;
 
     if (tenantGuid) {
       if (AggregateByTenantContextIdStrategy.tenants.has(tenantGuid)) {
@@ -55,17 +55,18 @@ export class AggregateByTenantContextIdStrategy implements ContextIdStrategy {
         );
       }
 
-      requestPayload = new AggregatedRequestPayload(
-        tenantGuid,
-        tenantSubTreeId,
-      );
+      requestPayload = new AggregatedRequestPayload(tenantGuid);
     }
 
-    console.log('AggregateByTenantContextIdStrategy.attach', {
-      tenantGuid,
-      contextId,
-      tenantSubTreeId: tenantSubTreeId!,
-    });
+    console.log(
+      'AggregateByTenantContextIdStrategy.attach',
+      request instanceof AggregatedRequestPayload ? 'AGGREGATED' : 'HTTP',
+      {
+        tenantGuid,
+        contextId,
+        tenantSubTreeId: tenantSubTreeId!,
+      },
+    );
 
     return {
       resolve: (info: HostComponentInfo): ContextId =>
